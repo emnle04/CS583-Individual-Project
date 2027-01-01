@@ -24,6 +24,7 @@ public class BulletSpawner : MonoBehaviour
 
     private float timer;
 
+    // Spawn a bullet when enough time has passed, then restart timer
     private void Update()
     {
         timer -= Time.deltaTime;
@@ -35,22 +36,25 @@ public class BulletSpawner : MonoBehaviour
         }
     }
 
+    // Calculate minimum interval based on how long the player has been alive
     private float CurrentMinInterval()
     {
+        float secondsPassed = playerLives.Score / 10f;
+
         return Mathf.Max(
-            fastestInterval,
-            startingMinInterval - playerLives.Score * intervalDecreasePerSecond
+            fastestInterval, startingMinInterval - secondsPassed * intervalDecreasePerSecond
         );
     }
 
+    // Similar calculation as minimum, used for the interval ceiling instead
     private float CurrentMaxInterval()
     {
         return Mathf.Max(
-            CurrentMinInterval(),
-            startingMaxInterval - playerLives.Score * intervalDecreasePerSecond
+            CurrentMinInterval(), startingMaxInterval - playerLives.Score / 10f * intervalDecreasePerSecond
         );
     }
 
+    // Use player position, side of screen, and angle offset to spawn a bullet aimed towards the player
     private void SpawnBullet()
     {
         Vector2 viewportPosition = GetRandomEdgePosition();
@@ -69,16 +73,18 @@ public class BulletSpawner : MonoBehaviour
         float angle = Random.Range(-aimSpreadDegrees, aimSpreadDegrees);
         direction = Rotate(direction.normalized, angle);
 
-        float speedIncrease = playerLives.Score * speedIncreasePerSecond;
+        float secondsPassed = playerLives.Score / 10f;
+        float speedIncrease = secondsPassed * speedIncreasePerSecond;
+
         float speed = Random.Range(
             startingMinSpeed + speedIncrease,
             startingMaxSpeed + speedIncrease
         );
 
-        bulletObject.GetComponent<EnemyBullet>()
-            .Initialize(direction, speed, bulletLifetime);
+        bulletObject.GetComponent<EnemyBullet>().Initialize(direction, speed, bulletLifetime);
     }
 
+    // Pick a side (top, bottom, left, right) to spawn a bullet on
     private Vector2 GetRandomEdgePosition()
     {
         float x = Random.Range(0f, 1f);
@@ -95,6 +101,8 @@ public class BulletSpawner : MonoBehaviour
         return new Vector2(x, y);
     }
 
+    // Pick a direction (in radians) to aim a bullet at
+    // In practice, this slightly randomizes where bullets are shot at
     private static Vector2 Rotate(Vector2 vector, float degrees)
     {
         float radians = degrees * Mathf.Deg2Rad;
